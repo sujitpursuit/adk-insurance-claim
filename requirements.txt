@@ -1,0 +1,14 @@
+google-adk
+python-dotenv
+ipykernel
+google-adk[eval]
+# Database
+psycopg2-binary==2.9.9
+# Alternative: psycopg2==2.9.9 (requires PostgreSQL dev libraries)
+
+# Environment Variables
+python-dotenv==1.0.0
+
+# Email (for OTP sending)
+#secure-smtplib==0.1.1
+# Or use built-in smtplib
