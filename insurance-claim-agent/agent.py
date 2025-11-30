@@ -37,66 +37,6 @@ import json
 # Define constants used throughout the notebook
 APP_NAME = "InsurancePolicyClaimApp"
 USER_ID = "demo_user"
-class ClaimInput(BaseModel):
-    """
-    Pydantic model for claim input data
-    """
-    policy_id: int = Field(..., description="The policy ID associated with this claim")
-    incident_date: str = Field(..., description="Date and time of incident in format YYYY-MM-DD HH:MM (e.g., 2024-11-20 14:30)")
-    claim_amount: float = Field(..., ge=0, description="Claimed amount (must be positive)")
-    status: str = Field(default="PENDING", description="Claim status")
-    photo_1_url: Optional[str] = Field(None, description="URL to first photo")
-    photo_2_url: Optional[str] = Field(None, description="URL to second photo")
-    photo_3_url: Optional[str] = Field(None, description="URL to third photo")
-    audio_url: Optional[str] = Field(None, description="URL to audio file")
-    
-    @field_validator('status')
-    @classmethod
-    def validate_status(cls, v: str) -> str:
-        """Validate status is one of the allowed values"""
-        allowed_statuses = ['PENDING', 'APPROVED', 'REJECTED', 'IN_REVIEW']
-        if v not in allowed_statuses:
-            raise ValueError(f"Status must be one of {allowed_statuses}")
-        return v
-    
-    @field_validator('claim_amount')
-    @classmethod
-    def validate_amount(cls, v: float) -> float:
-        """Validate claim amount is positive"""
-        if v <= 0:
-            raise ValueError("Claim amount must be greater than 0")
-        return round(v, 2)
-    
-    @field_validator('incident_date')
-    @classmethod
-    def validate_incident_date(cls, v: str) -> str:
-        """Validate and parse incident date string"""
-        try:
-            # Try common formats
-            for fmt in ["%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M"]:
-                try:
-                    datetime.strptime(v, fmt)
-                    return v
-                except ValueError:
-                    continue
-            raise ValueError(f"Invalid date format. Use YYYY-MM-DD HH:MM")
-        except Exception:
-            raise ValueError(f"Invalid date format. Use YYYY-MM-DD HH:MM")
-    
-    model_config = {
-        "json_schema_extra": {
-            "example": {
-                "policy_id": 1,
-                "incident_date": "2024-11-20 14:30",
-                "claim_amount": 5500.00,
-                "status": "PENDING",
-                "photo_1_url": "https://storage.example.com/photo1.jpg",
-                "photo_2_url": "https://storage.example.com/photo2.jpg",
-                "photo_3_url": "https://storage.example.com/photo3.jpg",
-                "audio_url": "https://storage.example.com/audio.mp3"
-            }
-        }
-    }
 
 # memory_service = (
 #     InMemoryMemoryService ()
@@ -367,6 +307,8 @@ def get_customer_policies(customer_id: int) -> dict:
                     "vehicle_make": str,
                     "vehicle_model": str,
                     "vehicle_year": int,
+                    "vin": str,
+                    "license_plate_number": str,
                     "coverage_amount": float,
                     "premium_amount": float,
                     "start_date": str,
@@ -413,6 +355,8 @@ def get_customer_policies(customer_id: int) -> dict:
                 vehicle_make,
                 vehicle_model,
                 vehicle_year,
+                vin,
+                license_plate_number,
                 coverage_amount,
                 premium_amount,
                 start_date,
@@ -435,10 +379,12 @@ def get_customer_policies(customer_id: int) -> dict:
                     "vehicle_make": row[2],
                     "vehicle_model": row[3],
                     "vehicle_year": row[4],
-                    "coverage_amount": float(row[5]),
-                    "premium_amount": float(row[6]),
-                    "start_date": str(row[7]),
-                    "end_date": str(row[8])
+                    "vin": row[5],
+                    "license_plate_number": row[6],
+                    "coverage_amount": float(row[7]),
+                    "premium_amount": float(row[8]),
+                    "start_date": str(row[9]),
+                    "end_date": str(row[10])
                 }
                 policies.append(policy_data)
             
@@ -909,9 +855,9 @@ gather_or_display_claim_information_agent = LlmAgent(
     
     IMPORTANT: Do NOT start until you see customer_and_policy_details in the context. If not, please inform the user that they need to validate their customer number and PIN first and send control back to coordinating agent.
 
-    ## Determine User Intent
+    ## Determine User Intent (NEW_CLAIM or VIEW_CLAIMS) based on intent field in {customer_and_policy_details}
     
-    If the intent is not clear,  ask the customer what they would like to do:
+    If the intent is not clear, then ask the customer what they would like to do else do not ask again and proceed based on the intent provided:
     1. **File a new claim** - Collect new claim information
     2. **Check an existing claim** - Retrieve previous claim details using claim number
     
