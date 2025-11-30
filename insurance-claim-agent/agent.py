@@ -1,8 +1,4 @@
-## Agent 1- Take cause, location, budget from user and move to user memory  not session
-##Agent 2-  Search charity_api with Tool - Stub for now
-##Agent 3- Search another IRS with Tool -Stub for now
-##Agent 4- PArallel (Agent 2 and Agent 3)
-##Agent 5 -Sequential (Agent 1 and Agent 4)
+
 from datetime import datetime
 from google.adk.agents import Agent
 from google.adk.models.google_llm import Gemini
